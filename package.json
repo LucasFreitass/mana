@@ -1,0 +1,13 @@
+{
+  "name": "mana",
+  "description": "Cinco jogos bíblicos para jogar com a galera usando um celular só",
+  "private": true,
+  "type": "module",
+  "homepage": "https://lucasfreitass.github.io/mana/",
+  "engines": { "node": ">=24.2" },
+  "scripts": {
+    "start": "node servir.js",
+    "test": "node --test \"testes/*.test.js\"",
+    "versiculos": "node ferramentas/versiculos.js"
+  }
+}
