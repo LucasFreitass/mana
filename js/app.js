@@ -67,7 +67,8 @@ function inicio() {
       h('button', { type: 'button', class: `jogo ${j.id}`, onclick: () => abrirJogo(j) },
         h('span', { class: 'jogo-arte', html: ARTE[j.id] }),
         h('span', { class: 'jogo-texto' }, h('strong', {}, j.nome), h('span', {}, j.chamada))))),
-    botaoLeve('De onde vêm os versículos', mostrarCreditos));
+    h('footer', { class: 'rodape' }, botaoLeve('De onde vêm os versículos', mostrarCreditos),
+      h('p', { class: 'assinatura' }, h('b', { 'aria-hidden': 'true' }, h('i', {}, 'L'), h('i', {}, 'F')), h('span', {}, 'feito por ', h('strong', {}, 'Lucas Freitas')))));
   mostrar(no, 'inicio', 'inicio');
 }
 
