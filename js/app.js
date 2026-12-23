@@ -6,7 +6,7 @@ import infiltrado from './jogos/infiltrado.js';
 import rodadas from './jogos/rodadas.js';
 import { alternarSom, estaMudo, prepararSom } from './som.js';
 import { botao, botaoLeve, folha, h, ICONES, nota, placar, tela, texto, titulo } from './ui.js';
-import { criarSorteio, lideres, listar, montarTimes, NOME_DO_APP } from './util.js';
+import { criarSorteio, lideres, listar, montarTimes, NIVEIS, NOME_DO_APP } from './util.js';
 
 const JOGOS = [infiltrado, escrito, rodadas, galera, canaa];
 const MINIMO = 3;
@@ -21,6 +21,8 @@ const memoria = {
 };
 const sortear = criarSorteio(memoria);
 let jogadores = memoria.ler('jogadores') ?? [];
+const niveis = memoria.ler('niveis') ?? {}; // por nome, para lembrar de quem sai da roda e volta outro dia
+const nivelDe = (nome) => (NIVEIS.some(([v]) => v === niveis[nome.toLowerCase()]) ? niveis[nome.toLowerCase()] : 'misto');
 let chaveAtual = null;
 
 /** Troca a tela. A animação e o foco só acontecem quando a etapa muda de verdade. */
@@ -113,6 +115,31 @@ function abrirJogo(jogo) {
   if (jogadores.length < MINIMO) abrirGalera(seguir); else seguir();
 }
 
+// ---------- níveis ----------
+
+function resumoDosNiveis() {
+  const grupos = NIVEIS.map(([valor, nome]) => [nome, jogadores.filter((j) => nivelDe(j) === valor)]).filter(([, quem]) => quem.length);
+  return grupos.length === 1 ? `${grupos[0][0]} para todo mundo` : grupos.map(([nome, quem]) => `${nome}:\u00a0${quem.join(', ')}`).join(' · ');
+}
+
+function abrirNiveis(jogo, aoMudar) {
+  const lista = h('div', { class: 'niveis' });
+  const linha = (rotulo, quem) => h('div', { class: 'nivel', role: 'group', 'aria-label': `Nível de ${rotulo}` },
+    h('span', {}, rotulo),
+    h('div', { class: 'segmento' }, NIVEIS.map(([valor, nome]) => h('button', {
+      type: 'button', 'aria-pressed': String(quem.every((j) => nivelDe(j) === valor)),
+      onclick: () => {
+        quem.forEach((j) => { niveis[j.toLowerCase()] = valor; });
+        memoria.gravar('niveis', niveis);
+        desenhar();
+        aoMudar();
+      },
+    }, nome))));
+  const desenhar = () => lista.replaceChildren(...jogadores.map((j) => linha(j, [j])), linha('Todo mundo', jogadores));
+  desenhar();
+  const dialogo = folha('Nível de cada um', nota(jogo.niveis), lista, nota('Misto deixa o jogo escolher.'), botao('Pronto', () => dialogo.close()));
+}
+
 // ---------- preparar ----------
 
 function preparar(jogo) {
@@ -150,10 +177,12 @@ function preparar(jogo) {
     corpo: [h('div', { class: 'capa', html: ARTE[jogo.id] }), titulo(jogo.nome),
       h('ol', { class: 'regras' }, jogo.regras.map((r) => h('li', {}, r))),
       jogo.times ? blocoDeTimes() : null,
+      jogo.niveis ? h('div', { class: 'opcao' }, h('p', {}, 'Nível de cada um'),
+        h('button', { type: 'button', class: 'roda', onclick: () => abrirNiveis(jogo, redesenhar) }, h('span', {}, resumoDosNiveis()), h('b', {}, 'Mudar'))) : null,
       jogo.opcoes().map((o) => escolha(o.rotulo, o.itens, config[o.id], (v) => { config[o.id] = v; }))],
     acoes: botao('Começar', () => {
       memoria.gravar(`config:${jogo.id}`, config);
-      jogar(jogo, jogo.iniciar({ jogadores: [...jogadores], config, times, sortear }));
+      jogar(jogo, jogo.iniciar({ jogadores: [...jogadores], niveis: jogadores.map(nivelDe), config, times, sortear }));
     }),
   });
   redesenhar();

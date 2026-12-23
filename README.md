@@ -26,6 +26,18 @@ De 3 a 14 pessoas, sem cadastro e sem instalar nada.
 
 As respostas mostram o versículo, e as cartas não se repetem até o monte acabar, mesmo de um dia para o outro.
 
+## Níveis
+
+No Infiltrado, no Tá Escrito? e no Três Rodadas, cada pessoa pode escolher fácil, médio, difícil ou misto. O aparelho lembra o nível de cada nome.
+
+| Jogo | Como o nível entra |
+|---|---|
+| **Infiltrado** | A palavra é a mesma para todos, então vale o nível mais fácil da roda. |
+| **Tá Escrito?** | Cada história é para uma pessoa, no nível dela, e a vez vai rodando. |
+| **Três Rodadas** | Quem mostra recebe primeiro as cartas do seu nível. |
+
+O Quem da Galera? não tem resposta certa, e o Rumo a Canaã já tem a própria escala de dificuldade.
+
 ## Colocar no celular
 
 O jogo vira um ícone, abre em tela cheia e funciona sem internet.
@@ -61,10 +73,12 @@ Todas as palavras, histórias e perguntas ficam em `js/dados/`, e os arquivos t�
 | `onde.js` | Onde cada palavra e carta aparece na Bíblia |
 | `versiculos.js` | Texto dos versículos, gerado automaticamente |
 
+Cada par, história e carta tem um nível: `facil`, `medio` ou `dificil`. Coloque os itens novos no fim da lista, porque a memória do que já saiu usa a posição.
+
 Depois de mexer:
 
 1. `npm run versiculos` busca o texto das referências novas (precisa de internet).
-2. `npm test` acusa pergunta repetida, resposta sem versículo e frase que não bate com o texto bíblico.
+2. `npm test` acusa pergunta repetida, item sem nível, resposta sem versículo e frase que não bate com o texto bíblico.
 
 ## Como o projeto é organizado
 

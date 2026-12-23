@@ -1,7 +1,10 @@
 import { HISTORIAS } from '../dados/escrito.js';
-import { embaralhar, entregaAVerdade, indices, listar, semAcento } from '../util.js';
+import { embaralhar, entregaAVerdade, indices, listar, semAcento, sortearPorNivel } from '../util.js';
 import { som } from '../som.js';
 import { botao, botaoLeve, contagem, h, nota, placar, tela, texto, titulo, versiculo } from '../ui.js';
+
+const NIVEIS_DAS_HISTORIAS = HISTORIAS.map((x) => x.nivel);
+const MISTURA = ['medio', 'dificil'];
 
 const historia = (e) => HISTORIAS[e.fila[e.rodada]];
 
@@ -11,6 +14,23 @@ export function papeis(n, rodada, modo) {
   if (n <= 4) return { escribas: indices(n), votantes: indices(n) };
   const escribas = indices(3).map((i) => (rodada * 3 + i) % n);
   return { escribas, votantes: indices(n).filter((i) => !escribas.includes(i)) };
+}
+
+/** Diz para quem é cada história. A pessoa sempre pode votar nela, e a vez roda por igual. */
+export function donosDasHistorias(n, rodadas, modo) {
+  const tentar = () => {
+    const vezes = indices(n).map(() => 0);
+    const donos = indices(rodadas).map((r) => {
+      const { votantes } = papeis(n, r, modo);
+      const menos = Math.min(...votantes.map((i) => vezes[i]));
+      const dono = embaralhar(votantes.filter((i) => vezes[i] === menos))[0];
+      vezes[dono] += 1;
+      return dono;
+    });
+    return { donos, diferenca: Math.max(...vezes) - Math.min(...vezes) };
+  };
+  // Com cinco pessoas só duas votam por rodada, e um sorteio azarado deixaria alguém sem história. Fica o mais justo de vários.
+  return indices(30).map(tentar).sort((a, b) => a.diferenca - b.diferenca)[0].donos;
 }
 
 export function comecarRodada(e) {
@@ -66,7 +86,8 @@ const FASES = {
       corpo: [titulo('Leia em voz alta'), frase(historia(e)),
         relampago ? null : texto(nomes.length === e.jogadores.length
           ? 'Cada um inventa um final em segredo, com cara de verdade.'
-          : `${listar(nomes)} vão inventar um final em segredo. O resto vota.`)],
+          : `${listar(nomes)} vão inventar um final em segredo. O resto vota.`),
+        e.donos ? nota(`Esta é para ${e.jogadores[e.donos[e.rodada]]}, mas todo mundo joga.`) : null],
       acoes: relampago
         ? botao('Ver os finais', () => ctx.muda((s) => { s.fase = 'ler'; }))
         : botao(`Passar para ${nomes[0]}`, () => ctx.muda((s) => { s.fase = 'passar'; })),
@@ -172,13 +193,17 @@ export default {
     'Quem escreve inventa um final com cara de verdade. Depois todos os finais são lidos em voz alta.',
     'No três, cada um mostra com os dedos o que acha verdadeiro. Acertar vale 2; enganar alguém vale 1.',
   ],
+  niveis: 'Cada história é para uma pessoa, no nível dela, e a vez vai rodando. Todo mundo joga em todas.',
   opcoes: () => [
     { id: 'modo', rotulo: 'Finais falsos', itens: [['inventar', 'A galera inventa'], ['relampago', 'Prontos, sem digitar']] },
     { id: 'rodadas', rotulo: 'Histórias', itens: [['4', '4'], ['6', '6'], ['10', '10']], padrao: '6' },
   ],
-  iniciar: ({ jogadores, config, sortear }) => comecarRodada({
-    jogadores, config, rodada: 0, pontos: jogadores.map(() => 0), fila: sortear('escrito', HISTORIAS.length, Number(config.rodadas)),
-  }),
+  iniciar({ jogadores, niveis, config, sortear }) {
+    const donos = donosDasHistorias(jogadores.length, Number(config.rodadas), config.modo);
+    const fila = sortearPorNivel(sortear, 'escrito', NIVEIS_DAS_HISTORIAS, donos.map((i) => niveis[i]), MISTURA);
+    const comNivel = niveis.some((n) => n !== 'misto');
+    return comecarRodada({ jogadores, config, rodada: 0, pontos: jogadores.map(() => 0), fila, donos: comNivel ? donos : null });
+  },
   chave: (e) => `${e.fase}${e.rodada}${e.vez}`,
   ver: (e, ctx) => FASES[e.fase](e, ctx),
 };

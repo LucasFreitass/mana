@@ -3,6 +3,9 @@ export const NOME_DO_APP = 'Maná';
 export const CORES_DE_TIME = ['ambar', 'azul', 'rosa'];
 export const NOMES_DE_TIME = ['Judá', 'Benjamim', 'Naftali'];
 
+/** Níveis que cada pessoa pode escolher. "misto" é o padrão: a mistura de sempre. */
+export const NIVEIS = [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil'], ['misto', 'Misto']];
+
 export const aleatorio = (n) => Math.floor(Math.random() * n);
 
 export function embaralhar(lista) {
@@ -36,22 +39,37 @@ export function entregaAVerdade(texto, historia) {
 /**
  * Sorteia itens de um baralho sem repetir até acabar tudo. O que já saiu fica
  * guardado no aparelho, então as cartas não se repetem de um encontro para o outro.
+ * Com `serve`, só entram no sorteio os itens que passam nesse teste.
  */
 export function criarSorteio(memoria) {
-  return function sortear(nome, tamanho, quantos = 1) {
+  return function sortear(nome, tamanho, quantos = 1, serve = () => true) {
     const vistos = new Set((memoria.ler(nome) ?? []).filter((i) => i < tamanho));
-    const pedidos = Math.min(quantos, tamanho);
-    let livres = embaralhar(indices(tamanho).filter((i) => !vistos.has(i)));
+    const cabem = indices(tamanho).filter(serve);
+    const pedidos = Math.min(quantos, cabem.length);
+    let livres = embaralhar(cabem.filter((i) => !vistos.has(i)));
     const saiu = livres.slice(0, pedidos);
     if (saiu.length < pedidos) {
-      vistos.clear();
-      livres = embaralhar(indices(tamanho).filter((i) => !saiu.includes(i)));
+      cabem.forEach((i) => vistos.delete(i));
+      livres = embaralhar(cabem.filter((i) => !saiu.includes(i)));
       saiu.push(...livres.slice(0, pedidos - saiu.length));
     }
     saiu.forEach((i) => vistos.add(i));
     memoria.gravar(nome, [...vistos]);
     return saiu;
   };
+}
+
+/**
+ * Sorteia um item para cada nível pedido, sem repetir item na mesma leva.
+ * `baralho` é a lista com o nível de cada item. `mistura` diz de onde sai o "misto".
+ */
+export function sortearPorNivel(sortear, nome, baralho, pedidos, mistura) {
+  const saiu = [];
+  for (const pedido of pedidos) {
+    const nivel = pedido === 'misto' ? mistura[aleatorio(mistura.length)] : pedido;
+    saiu.push(...sortear(nome, baralho.length, 1, (i) => baralho[i] === nivel && !saiu.includes(i)));
+  }
+  return saiu;
 }
 
 /** Divide a turma em times. Com três pessoas, cada uma joga por si. */

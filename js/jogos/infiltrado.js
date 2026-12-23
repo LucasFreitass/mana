@@ -1,8 +1,11 @@
 import { PARES } from '../dados/infiltrado.js';
 import { ONDE } from '../dados/onde.js';
-import { aleatorio, embaralhar, indices, listar } from '../util.js';
+import { aleatorio, embaralhar, indices, listar, sortearPorNivel } from '../util.js';
 import { som } from '../som.js';
 import { abrirVersiculo, botao, botaoLeve, contagem, escolherPessoa, h, nota, placar, segredo, tela, texto, titulo, versiculo } from '../ui.js';
+
+const NIVEIS_DOS_PARES = PARES.map((p) => p[3]);
+const MISTURA = ['facil', 'facil', 'medio', 'medio', 'medio', 'dificil'];
 
 const PODERES = {
   tome: { nome: 'Tomé', texto: 'Uma vez, diga “só acredito vendo!” e exija mais uma dica de alguém.' },
@@ -16,11 +19,19 @@ export function poderesPara(n) {
   return n === 4 ? ['tome'] : [];
 }
 
+/** Todo mundo recebe a mesma palavra, então vale o nível mais fácil: ninguém pode ficar sem saber o que é. */
+export function nivelDaRoda(niveis = []) {
+  const maisFacil = ['facil', 'medio'].find((n) => niveis.includes(n));
+  if (maisFacil) return maisFacil;
+  return niveis.length && niveis.every((n) => n === 'dificil') ? 'dificil' : 'misto';
+}
+
 /** Sorteia uma rodada nova mantendo o placar. */
 export function novaRodada(estado, sortear) {
   const n = estado.jogadores.length;
-  const [tema, ...palavras] = PARES[sortear('infiltrado', PARES.length)[0]];
-  const [grupo, parecida] = embaralhar(palavras);
+  const [sorteado] = sortearPorNivel(sortear, 'infiltrado', NIVEIS_DOS_PARES, [nivelDaRoda(estado.niveis)], MISTURA);
+  const [tema, uma, outra] = PARES[sorteado];
+  const [grupo, parecida] = embaralhar([uma, outra]);
   const infiltrado = aleatorio(n);
   const nomes = estado.config.poderes === 'sim' ? poderesPara(n) : [];
   const poderes = {};
@@ -182,12 +193,13 @@ export default {
     'Na ordem, cada um diz uma palavra como dica. Dica óbvia demais entrega o jogo; vaga demais levanta suspeita.',
     'No três, todo mundo aponta para quem acha que é o infiltrado.',
   ],
+  niveis: 'A palavra é a mesma para a galera, então vale o nível mais fácil da roda. Assim ninguém fica perdido.',
   extras: (n) => poderesPara(n).map((p) => `${PODERES[p].nome}: ${PODERES[p].texto}`),
   opcoes: () => [
     { id: 'modo', rotulo: 'O infiltrado', itens: [['parecida', 'Recebe palavra parecida'], ['classico', 'Sabe que é ele']] },
     { id: 'poderes', rotulo: 'Poderes (4 pessoas ou mais)', itens: [['sim', 'Com poderes'], ['nao', 'Sem poderes']] },
   ],
-  iniciar: ({ jogadores, config, sortear }) => novaRodada({ jogadores, config, pontos: jogadores.map(() => 0) }, sortear),
+  iniciar: ({ jogadores, niveis, config, sortear }) => novaRodada({ jogadores, niveis, config, pontos: jogadores.map(() => 0) }, sortear),
   chave: (e) => `${e.fase}${e.vez}${e.dicas}`,
   ver: (e, ctx) => FASES[e.fase](e, ctx),
 };

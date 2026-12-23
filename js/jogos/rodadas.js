@@ -1,8 +1,11 @@
-import { CARTAS } from '../dados/cartas.js';
+import { CARTAS, NIVEIS_DAS_CARTAS } from '../dados/cartas.js';
 import { ONDE } from '../dados/onde.js';
-import { embaralhar, indices, plural } from '../util.js';
+import { embaralhar, indices, plural, sortearPorNivel } from '../util.js';
 import { som } from '../som.js';
 import { abrirVersiculo, botao, botaoLeve, cronometro, h, nota, placar, tela, texto, titulo } from '../ui.js';
+
+const MISTURA = ['facil', 'facil', 'facil', 'facil', 'medio', 'medio', 'medio', 'medio', 'dificil'];
+const ORDEM = ['facil', 'medio', 'dificil'];
 
 const RODADAS = [
   { nome: 'Descreva', regra: 'Fale o que quiser, menos o que está escrito na carta.' },
@@ -16,6 +19,17 @@ const timeDaVez = (e) => e.times[e.vez % e.times.length];
 export function quemMostra(e) {
   const time = timeDaVez(e);
   return time.membros[Math.floor(e.vez / e.times.length) % time.membros.length];
+}
+
+/** Põe em cima do monte as cartas do nível de quem mostra; depois, as do nível mais próximo, as mais fáceis antes. */
+export function arrumarMonte(e) {
+  const nivel = ORDEM.indexOf(e.niveis?.[quemMostra(e)]);
+  if (nivel < 0) return; // misto: fica como foi embaralhado
+  const distancia = (carta) => {
+    const d = ORDEM.indexOf(NIVEIS_DAS_CARTAS[carta]) - nivel;
+    return d > 0 ? d * 2 : d * -2 - 1;
+  };
+  e.monte.sort((a, b) => distancia(a) - distancia(b));
 }
 
 export function acertar(e, quemAcertou = null) {
@@ -62,6 +76,7 @@ const FASES = {
         texto('Quem mostra é'), titulo(nome, 'gigante'), texto(RODADAS[e.rodada].regra),
         nota(porSi(e) ? 'Os outros dois tentam acertar. Quem acerta e quem mostra ganham 1 ponto.' : 'Só o seu time pode responder.')],
       acoes: botao(`Começar ${e.config.tempo} segundos`, () => ctx.muda((s) => {
+        arrumarMonte(s);
         s.fase = 'jogando';
         s.fim = Date.now() + Number(s.config.tempo) * 1000;
       })),
@@ -74,7 +89,7 @@ const FASES = {
     return tela(ctx, {
       marca: RODADAS[e.rodada].nome,
       corpo: [cronometro({ fim: e.fim, segundos: Number(e.config.tempo), aoAcabar: () => ctx.muda((s) => { s.fase = 'conferir'; }) }),
-        h('div', { class: 'carta' }, h('strong', {}, CARTAS[e.monte[0]])),
+        h('div', { class: `carta ${CARTAS[e.monte[0]].split(' ').some((p) => p.length > 10) ? 'comprida' : ''}` }, h('strong', {}, CARTAS[e.monte[0]])),
         nota(`${plural(e.feitas.length, 'acerto', 'acertos')} nesta vez`)],
       acoes: [porSi(e)
         ? h('div', { class: 'lado-a-lado' }, outros.map((i) => botao(`${e.jogadores[i]} acertou`, () => marcar(i))))
@@ -125,13 +140,15 @@ export default {
     'Acerte o máximo antes do tempo acabar. Decorar as cartas da primeira rodada ajuda muito.',
   ],
   times: true,
+  niveis: 'Quem mostra recebe cartas do seu nível. Quando elas acabam, vêm as do nível mais próximo.',
   opcoes: () => [
     { id: 'cartas', rotulo: 'Cartas', itens: [['12', '12'], ['20', '20'], ['30', '30']], padrao: '20' },
     { id: 'tempo', rotulo: 'Segundos por vez', itens: [['30', '30'], ['45', '45'], ['60', '60']], padrao: '45' },
   ],
-  iniciar({ jogadores, times, config, sortear }) {
-    const baralho = sortear('cartas', CARTAS.length, Number(config.cartas));
-    return { jogadores, times, config, baralho, monte: embaralhar(baralho), fase: 'abertura', rodada: 0, vez: 0, feitas: [], pontos: times.map(() => 0) };
+  iniciar({ jogadores, niveis, times, config, sortear }) {
+    const ordem = embaralhar(niveis); // cada pessoa põe no monte a mesma quantidade de cartas do seu nível
+    const baralho = sortearPorNivel(sortear, 'cartas', NIVEIS_DAS_CARTAS, indices(Number(config.cartas)).map((i) => ordem[i % ordem.length]), MISTURA);
+    return { jogadores, niveis, times, config, baralho, monte: embaralhar(baralho), fase: 'abertura', rodada: 0, vez: 0, feitas: [], pontos: times.map(() => 0) };
   },
   chave: (e) => `${e.fase}${e.rodada}${e.vez}`,
   ver: (e, ctx) => FASES[e.fase](e, ctx),

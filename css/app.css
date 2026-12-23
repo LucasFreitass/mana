@@ -146,6 +146,16 @@ ul.regras li { padding-left: 0; }
 .segmento { display: flex; gap: 4px; padding: 4px; background: var(--veu); border-radius: var(--recorte-p); }
 .segmento button { flex: 1; min-height: 48px; padding: 6px 8px; border-radius: 10px 8px 11px 8px; font-weight: 700; font-size: 16px; line-height: 1.2; }
 .segmento [aria-pressed=true] { background: var(--la); color: var(--preto); box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+.opcao .roda { width: 100%; }
+.opcao .roda span { display: block; }
+.opcao .roda b { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.niveis { display: flex; flex-direction: column; }
+.nivel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 2px dashed var(--linha); }
+.nivel:last-child { border: 0; }
+.nivel > span { flex: 1 0 96px; font: 700 19px/1.1 var(--titulo); padding-top: 3px; overflow-wrap: anywhere; }
+.nivel .segmento { flex: 0 1 240px; }
+.nivel .segmento button { padding: 6px 4px; }
+.nivel .segmento [aria-pressed=true] { background: var(--preto); color: #fff; }
 .times { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .time { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 10px; color: var(--preto); background: var(--cor-do-time) url(../assets/feltro.png) 0 0 / 160px; border-radius: var(--recorte); box-shadow: var(--sombra); }
 .time strong { font: 800 20px/1.1 var(--titulo); padding: 2px 4px; }
@@ -162,11 +172,12 @@ ul.regras li { padding-left: 0; }
 .segredo.aberto { background-color: var(--la); color: var(--preto); }
 .segredo.aberto .segredo-capa { visibility: hidden; }
 .segredo.aberto .segredo-dentro { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 18px; }
-.segredo-palavra { font: 800 41px/1.04 var(--titulo); text-wrap: balance; }
+.segredo-palavra { font: 800 min(41px, 9.8vw)/1.04 var(--titulo); text-wrap: balance; }
 .segredo-poder { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 14px 16px; background: rgb(42 34 51 / .09); border-radius: var(--recorte-p); font-size: 17px; line-height: 1.32; }
 
 .carta { flex: 1 0 240px !important; display: grid; place-items: center; padding: 30px 24px; text-align: center; --acento: var(--la); --sobre: var(--preto); }
 .carta strong { font: 800 clamp(42px, 12.5vw, 56px)/1.02 var(--titulo); text-wrap: balance; }
+.carta.comprida strong { font-size: clamp(34px, 10vw, 46px); }
 
 .ordem { columns: 2; column-gap: 18px; counter-reset: o; }
 .ordem li { counter-increment: o; break-inside: avoid; padding: 8px 0; font: 700 21px/1.2 var(--titulo); border-bottom: 2px dashed var(--linha); }
